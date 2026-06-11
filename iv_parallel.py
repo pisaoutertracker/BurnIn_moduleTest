@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # NOTE: upload will not work on prototype modules because of strict validation form py4dbupload; for thermal user on pccmslab1 I have fixed it locally by changing py4dbupload/modules/Utils.py line 42 to: r = re.compile('PS_(?:16|26|40)_(?:05_)?(?:IBA|IPG|BRN|FNL|DSY)-[0-9]{5}')
+# Assuming that the RampUp speed of CAEN is already set to 10 V/s
 
 import sys
 import select
@@ -217,9 +218,9 @@ def get_latest_sensor_value(timestamp, sensor_field, org="pisaoutertracker", buc
     
 # Define scan types
 SCAN_CONFIGS = {
-    'quick_test': {'max_voltage': 30, 'step': 10},
-    'before_encapsulation': {'max_voltage': 350, 'step': 10},
-    'after_encapsulation': {'max_voltage': 800, 'step': 10}
+    'quick_test': [{'max_voltage': 30, 'step': 10}],
+    'before_encapsulation': [{'max_voltage': 350, 'step': 10}],
+    'after_encapsulation': [{'max_voltage': 200, 'step': 10}, {'max_voltage': 800, 'step': 20}]
 }
 
 def handle_interactive_process(command, timeout=60):
@@ -278,7 +279,7 @@ def handle_interactive_process(command, timeout=60):
     return process.returncode
 
 class IVCurveMeasurement:
-    def __init__(self, channels, voltage_steps, delay=5.0, voltage_threshold=0.5, voltage_threshold_time=0.5, voltage_threshold_retries=20, settling_time=0.5, final_voltage=600):
+    def __init__(self, channels, voltage_steps, delay=5.0, voltage_threshold=0.5, voltage_threshold_time=0.5, voltage_threshold_retries=20, settling_time=1.0, final_voltage=600):
         self.channels = channels
         self.voltage_steps = voltage_steps
         self.delay = delay
@@ -423,6 +424,7 @@ class IVCurveMeasurement:
             # turn on all channels
             for ch in self.channels:
                 print(f"Turning on channel {ch}")
+                              
                 conn.sendMessage(f'SetVoltage,PowerSupplyId:caen,ChannelId:{ch},Voltage:0')
                 time.sleep(0.3) # Short delay between channel on commands
                 conn.sendMessage(f'TurnOn,PowerSupplyId:caen,ChannelId:{ch}')
@@ -562,7 +564,7 @@ def measure_and_upload(
     voltage_threshold=0.5,
     voltage_threshold_time=0.5,
     voltage_threshold_retries=20,
-    settling_time=0.5,
+    settling_time=1.0,
     output_file=None,
     output_dir='./IVdata',
     session='session0',
@@ -579,7 +581,21 @@ def measure_and_upload(
     
     # Generate voltage steps based on scan type
     scan_config = SCAN_CONFIGS[scan_type]
-    voltage_steps = np.arange(0, scan_config['max_voltage'] + scan_config['step'], scan_config['step'])
+    
+    voltage_steps = []
+    current_v = 0
+    for region in scan_config:
+        step = region['step']
+        max_v = region['max_voltage']
+        # arange stop is exclusive, so add step * 0.5
+        # start from current_v (if 0) or current_v + step
+        start_v = current_v if current_v == 0 else current_v + step
+        if start_v <= max_v:
+            steps = np.arange(start_v, max_v + step * 0.5, step)
+            voltage_steps.extend(steps)
+        current_v = max_v
+    
+    voltage_steps = np.array(voltage_steps)
     
     # Configure measurement
     iv_curve = IVCurveMeasurement(
@@ -675,8 +691,8 @@ if __name__ == "__main__":
                         help='Time between voltage threshold checks (default: 0.5s)')
     parser.add_argument('--voltage-threshold-retries', type=int, default=20,
                         help='Number of retries for voltage threshold check (default: 20)')
-    parser.add_argument('--settling-time', type=float, default=0.5,
-                      help='Settling time after reaching target voltage (default: 0.5s)')
+    parser.add_argument('--settling-time', type=float, default=1.0,
+                      help='Settling time after reaching target voltage (default: 1.0s)')
     parser.add_argument('--output-file', type=str,
                       help='Output file path (default: auto-generated)')
     parser.add_argument('--output-dir', type=str, default='./IVdata',

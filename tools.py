@@ -377,7 +377,7 @@ def getPh2ACFtag(resultsFileName):
 
 if __name__ == '__main__':
     print("getPh2ACFtag('Results.root'):", getPh2ACFtag('Results.root'))
-    filename = "OT6_OG4.xml"
+    filename = "OT3_OG0.xml"
     board, slots, hybrids, strips, pixels = parse_module_settings(filename)
 #    print("Slot:", slot)
     print("Board:", board)

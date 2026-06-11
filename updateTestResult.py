@@ -25,7 +25,7 @@ verbose = 100000
 
 
 useOnlyMergedPlots = True
-version = "2026-03-19d"
+version = "2026-05-04"
 #version = "2025-10-22e"
 
 skipInfluxDb= False
@@ -62,6 +62,7 @@ allVariables = [
     "ChannelOccupancy_Injection_2.000_MIP",
     "CommonNoiseHits_OccupancyDriven",
     "CommonNoiseHits_SigmaNoise_3.000",
+    "ChannelOccupancy_t*"
 ]
 
 
