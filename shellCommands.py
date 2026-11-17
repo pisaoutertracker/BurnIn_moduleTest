@@ -2,22 +2,57 @@ import os
 import shutil
 
 import re
+import signal
 import subprocess
+import time
 from config import Config
 
 verbose = 1
 ### Launch a command from shell
 
-def runCommand(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True, executable='/bin/bash', showInPrompt=True):
-    if showInPrompt: 
-        command = command + " 2>&1 | tee /dev/tty"
-    print("Launching command: %s"%command)
+def runCommand(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True, executable='/bin/bash', showInPrompt=True, timeout=7200):
+    if showInPrompt:
+        # Resolve actual tty device (e.g. /dev/pts/1) if available so start_new_session doesn't break /dev/tty
+        try:
+            tty_path = os.ttyname(0)
+        except OSError:
+            tty_path = "/dev/tty"
+        command = command + f" 2>&1 | tee {tty_path}"
+
+    print("Launching command: %s%s" % (command, " (timeout=%ss)" % timeout if timeout is not None else ""))
+
+    process = None
     try:
-        return subprocess.run(command, check=check, stdout=stdout, stderr=stderr, shell=shell, timeout=7200)
+        process = subprocess.Popen(
+            command,
+            stdout=stdout,
+            stderr=stderr,
+            shell=shell,
+            executable=executable,
+            start_new_session=True  # Allows killing the whole process tree (bash + git + ssh) on timeout
+        )
+        out, err = process.communicate(timeout=timeout)
+        result = subprocess.CompletedProcess(process.args, process.returncode, out, err)
+        if check and result.returncode != 0:
+            raise subprocess.CalledProcessError(result.returncode, result.args, output=result.stdout, stderr=result.stderr)
+        return result
+
+    except subprocess.TimeoutExpired as e:
+        message = "Command timed out after %ss: %s" % (timeout, command)
+        print("\nWARNING [runCommand]: %s" % message)
+        if process is not None and process.poll() is None:
+            print("WARNING [runCommand]: terminating timed-out subprocess group...")
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait()  # Clean up zombie process and close pipes
+        raise TimeoutError(message) from e
+
     except subprocess.CalledProcessError as e:
         print(e.output)
         print(type(e), type(e.output))
-        raise Exception("{}".format(e.output.decode('utf-8')))
+        raise Exception("{}".format(e.output.decode('utf-8') if isinstance(e.output, (bytes, bytearray)) else e.output))
 
 ### Burn-in commands
 
@@ -60,20 +95,31 @@ def burnIn_setTemperature(temperature):
 def getGitTagFromHash(gitHash):
     # git describe --tags --exact-match 804c5ba815fb334f6e2756dbb96215835bc5006b
     if verbose>0: print("Calling getGitTagFromHash()")
-    listOfTags = runCommand("git ls-remote --tags ssh://git@gitlab.cern.ch:7999/cms_tk_ph2/Ph2_ACF.git" , showInPrompt=False if verbose<10 else True).stdout.decode().strip().split("\n")
+    try:
+        listOfTags = runCommand("git ls-remote --tags ssh://git@gitlab.cern.ch:7999/cms_tk_ph2/Ph2_ACF.git" , showInPrompt=False if verbose<10 else True, timeout=Config.GIT_TAG_TIMEOUT).stdout.decode().strip().split("\n")
+    except Exception as e:
+        print()
+        print("WARNING [getGitTagFromHash]: Git tag lookup timed out or failed for hash %s. The tag will be omitted from the webpage. Error: %s"%(gitHash, e))
+        print()
+        return ""
+
+    if not listOfTags or listOfTags == ['']:
+        print()
+        print("WARNING [getGitTagFromHash]: No tags were found for hash %s. The tag will be omitted from the webpage."%gitHash)
+        print()
+        return ""
+
     for tag in listOfTags:
+        if not tag.strip():
+            continue
         commit, tag = tag.split("\t")
         if commit == gitHash[:len(commit)]:
             if verbose>10: print("Git hash %s corresponds to tag %s"%(gitHash, tag))
             return tag.replace("refs/tags/","").replace("^{}","")
     print()
-    print("ERROR [getGitTagFromHash]: Git hash %s not found in gitlab.cern.ch/cms_tk_ph2/Ph2_ACF.git"%gitHash)
-    print("Available tags are:")
-    for tag in listOfTags:
-        print(tag)
-    print("The git commit hash will be used instead of the tag.")
+    print("WARNING [getGitTagFromHash]: Git hash %s not found in gitlab.cern.ch/cms_tk_ph2/Ph2_ACF.git. The tag will be omitted from the webpage."%gitHash)
     print()
-    return gitHash
+    return ""
 
 def copyXml(ph2ACFversion=Config.LAST_PH2ACF_VERSION):
     if verbose>0: print("Calling copyXml()")
@@ -243,7 +289,7 @@ def runModuleTest(xmlFile="PS_Module.xml", useExistingModuleTest=False, ph2ACFve
 #    if "ExceptionHandler Error: No object enabled in fDetectorContainer" in error:
 #        print()
 #        print(error)
-#        raise Exception("ExceptionHandler Error: No object enabled in fDetectorContainer. All modules seem off. Please check that the low voltages are turned on. Check that some light is coming out from the 
+#        raise Exception("ExceptionHandler Error: No object enabled in fDetectorContainer. All modules seem off. Please check that the low voltages are turned on. Check that some light is coming out from the optical fibers that you selected. It might be due to a wrong version of the firmware installed in the FC7.")
     if error and not "Closing result file:" in error:
         print()
         print("|"+error+"|")

@@ -67,6 +67,9 @@ class Config:
     HASH_VALUE_LOCATION = "~/private/webdav.sct"
     WEBDAV_URL = "https://cernbox.cern.ch/remote.php/dav/public-files"
 
+    # Runtime safety
+    GIT_TAG_TIMEOUT = 10  # seconds; only for the Ph2ACF tag lookup
+
 
 def set_verbose_level(verbose: int) -> None:
     """
