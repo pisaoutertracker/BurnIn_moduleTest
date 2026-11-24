@@ -22,7 +22,7 @@ class Config:
     
     # Default values
     VERBOSE = 0  # -1: errors only, 0: info, 1: debug, 3+: detailed debug
-    LAST_PH2ACF_VERSION = "ph2_acf_v6-29"
+    LAST_PH2ACF_VERSION = "ph2_acf_v6-41"
     XML_PY_CONFIG_FILE = "PS_Module_settings.py"
     IP = "192.168.0.45"
     PORT = 5000
@@ -31,8 +31,8 @@ class Config:
     XML_TEMPLATE = "PS_Module_v2p1.xml"
     
     # Firmware versions
-    FIRMWARE_5G = "ps8m5gcic2l12octal8dio5v303A"
-    FIRMWARE_10G = "ps6m10gcic2l12octal8dio5v303A"
+    FIRMWARE_5G = "ps8m5gcic2l12octal8quad304" #"ps8m5gcic2l12octal8dio5v303A"
+    FIRMWARE_10G = "ps8m10gcic2l12octal8quad304" #"ps6m10gcic2l12octal8dio5v303A"
     RUN_FPGA_CONFIG = False
     
     # Docker/Podman configuration
