@@ -61,8 +61,12 @@ allVariables = [
     "ChannelOccupancy_Injection_1.000_MIP",
     "ChannelOccupancy_Injection_2.000_MIP",
     "CommonNoiseHits_OccupancyDriven",
-    "CommonNoiseHits_SigmaNoise_3.000",
+    "CommonNoiseHits_SigmaNoise_*.000",
     "ChannelOccupancy_t*"
+
+    "FinalDelayVsOpticalGroup",
+    "FinalLatencyVsOpticalGroup",
+    "FinalTriggerSelectVsOpticalGroup"
 ]
 
 
@@ -151,6 +155,9 @@ hybridPlots = [
     "MPAtoCIC_PhaseScanTestedBits_MPA_SLVScurrent_*",
 
     "CICBX0AlignmentDelay",
+    "FinalDelay",
+    "FinalLatency",
+    "FinalTriggerSelect"
 ]
 
 
@@ -215,7 +222,10 @@ opticalGroupPlots = [
     "hMPAError_*",
     "hSSAError_*",
     "CommonNoiseHitsStrip_SigmaNoise_*",
-    "CommonNoiseHitsPixel_SigmaNoise_*"
+    "CommonNoiseHitsPixel_SigmaNoise_*",
+
+    "StubFracPerDelay",
+    "MatchedClusterFracPerLatency"
 ]
 
 logZPlots = [
@@ -256,7 +266,7 @@ for collection in [allVariables, hybridPlots, opticalGroupPlots]:
 logPlots = [
     "StripHybridHits", ## plots to be shown in log scale
     "CommonNoiseHits_OccupancyDriven",
-    "CommonNoiseHits_SigmaNoise_3.000",
+    "CommonNoiseHits_SigmaNoise_*.000",
     "CommonNoiseHitsStrip_OccupancyDriven",
     "CommonNoiseHitsPixel_OccupancyDriven",
     "SSA(0)toMPA(8)_CommonNoiseCorrelation_OccupancyDriven",

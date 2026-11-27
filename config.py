@@ -31,8 +31,8 @@ class Config:
     XML_TEMPLATE = "PS_Module_v2p1.xml"
     
     # Firmware versions
-    FIRMWARE_5G = "ps8m5gcic2l12octal8dio5v303A"
-    FIRMWARE_10G = "ps6m10gcic2l12octal8dio5v303A"
+    FIRMWARE_5G = "ps8m5gcic2l12octal8dio5v304" #"ps8m5gcic2l12octal8dio5v303A"
+    FIRMWARE_10G = "ps6m10gcic2l12octal8dio5v304"  #"ps6m10gcic2l12octal8dio5v303A"
     RUN_FPGA_CONFIG = False
     
     # Docker/Podman configuration
