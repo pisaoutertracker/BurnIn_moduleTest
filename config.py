@@ -39,6 +39,7 @@ class Config:
     THERMAL_HOME = os.environ['HOME']
     PODMAN_COMMAND = (
         'podman run --rm -ti '
+        '-v /scratch/Results/:/scratch/Results/:z '
         '-v $PWD/Results:/home/cmsTkUser/Ph2_ACF/Results/:z '
         '-v $PWD/logs:/home/cmsTkUser/Ph2_ACF/logs/:z '
         f'-v {THERMAL_HOME}/RunNumbers.dat:{THERMAL_HOME}/RunNumbers.dat:z '
