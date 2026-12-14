@@ -888,10 +888,21 @@ def prepare_result_files(test_id: str,
                 dest = log_file.replace("logs/", result_folder + "/")
                 if logs and not os.path.exists(dest):
                     os.symlink(logs[-1], dest)
-        
+
         if file:
-            shutil.copy(file, result_folder)
-            logger.debug(f"Copied {file} to {result_folder}")
+            # Copy files into the result folder without creating invalid nested paths
+            # when the source is an absolute path
+            src = file
+            original_name = os.path.basename(file)
+            
+            # Check if the extracted filename is Configuration.xml
+            dst_name = "Configuration_input.xml" if original_name == "Configuration.xml" else original_name
+            
+            dst = os.path.join(result_folder, dst_name)
+            if os.path.abspath(src) == os.path.abspath(dst):
+                continue
+            shutil.copy(src, dst)
+            logger.debug(f"Copied {src} to {dst}")
     
     # Create connection map files
     for module in modules:
@@ -912,6 +923,12 @@ def prepare_result_files(test_id: str,
     # Create and upload zip file
     os.makedirs(f"/tmp/{test_id}", exist_ok=True)
     zip_file = "output"
+    if Config.VERBOSE > 1:
+        logger.debug(f"Creating zip file {zip_file}.zip from {result_folder}")
+        # print list of files in result_folder
+        for root, dirs, files in os.walk(result_folder):
+            for file in files:
+                logger.debug(f"Found file: {os.path.join(root, file)}")
     shutil.make_archive(zip_file, 'zip', result_folder)
     os.system(f"cp {zip_file}.zip /tmp/{test_id}/output.zip")
     logger.debug(f"Copied {zip_file}.zip to /tmp/{test_id}/output.zip")
@@ -1100,7 +1117,8 @@ def main():
     args = parse_arguments()
     
     # Set logging level based on verbose argument
-    set_verbose_level(args.verbose)
+    # set_verbose_level(args.verbose)
+    set_verbose_level(3)
     
     # Print examples
     logger.info("")
@@ -1223,6 +1241,7 @@ def main():
         # Get ROOT file
         from tools import getROOTfile
         root_file_name = f"Results/{test_id}/Results.root"
+        logger.info(f"(carmen) xml file: {xml_file} xml_py_config_file: {xml_py_config_file}")
         uploaded_file = prepare_result_files(
                 test_id, root_file_name, xml_py_config_file, xml_file, modules, args
         )

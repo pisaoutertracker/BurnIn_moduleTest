@@ -61,8 +61,12 @@ allVariables = [
     "ChannelOccupancy_Injection_1.000_MIP",
     "ChannelOccupancy_Injection_2.000_MIP",
     "CommonNoiseHits_OccupancyDriven",
-    "CommonNoiseHits_SigmaNoise_3.000",
+    "CommonNoiseHits_SigmaNoise_*.000",
     "ChannelOccupancy_t*"
+
+    "FinalDelayVsOpticalGroup",
+    "FinalLatencyVsOpticalGroup",
+    "FinalTriggerSelectVsOpticalGroup"
 ]
 
 
@@ -151,6 +155,9 @@ hybridPlots = [
     "MPAtoCIC_PhaseScanTestedBits_MPA_SLVScurrent_*",
 
     "CICBX0AlignmentDelay",
+    "FinalDelay",
+    "FinalLatency",
+    "FinalTriggerSelect"
 ]
 
 
@@ -215,7 +222,10 @@ opticalGroupPlots = [
     "hMPAError_*",
     "hSSAError_*",
     "CommonNoiseHitsStrip_SigmaNoise_*",
-    "CommonNoiseHitsPixel_SigmaNoise_*"
+    "CommonNoiseHitsPixel_SigmaNoise_*",
+
+    "StubFracPerDelay",
+    "MatchedClusterFracPerLatency"
 ]
 
 logZPlots = [
@@ -256,7 +266,7 @@ for collection in [allVariables, hybridPlots, opticalGroupPlots]:
 logPlots = [
     "StripHybridHits", ## plots to be shown in log scale
     "CommonNoiseHits_OccupancyDriven",
-    "CommonNoiseHits_SigmaNoise_3.000",
+    "CommonNoiseHits_SigmaNoise_*.000",
     "CommonNoiseHitsStrip_OccupancyDriven",
     "CommonNoiseHitsPixel_OccupancyDriven",
     "SSA(0)toMPA(8)_CommonNoiseCorrelation_OccupancyDriven",
@@ -1104,8 +1114,9 @@ def makeWebpage(rootFile, testID, moduleName, runName, module, run, test, noiseP
     from shellCommands import getGitTagFromHash
     gitTag = getGitTagFromHash(gitHash)
     linkGit = "https://gitlab.cern.ch/cms_tk_ph2/Ph2_ACF/-/tree/%s"%gitHash
-    linkGitTag = "https://gitlab.cern.ch/cms_tk_ph2/Ph2_ACF/-/tags/%s"%gitTag
-    body += grayText(f"Ph2ACF Tag: <a href= {linkGitTag}> {gitTag}  </a>") + "<br>" +"\n"
+    if gitTag:
+        linkGitTag = "https://gitlab.cern.ch/cms_tk_ph2/Ph2_ACF/-/tags/%s"%gitTag
+        body += grayText(f"Ph2ACF Tag: <a href= {linkGitTag}> {gitTag}  </a>") + "<br>" +"\n"
     body += grayText(f"GitCommitHash: <a href= {linkGit}> {gitHash}  </a>") + "<br>" +"\n"
     body += grayText("HostName: ") + str(rootFile.Get("Detector/HostName_Detector")) + "<br>" +"\n"
     body += grayText("Username: ") + str(rootFile.Get("Detector/Username_Detector")) + "<br>" +"\n"
@@ -1117,7 +1128,7 @@ def makeWebpage(rootFile, testID, moduleName, runName, module, run, test, noiseP
     testId,zipFile = directLinkToZip.split("/")[-2:]
     directLinkToROOTFile = "https://cmstkita.web.cern.ch/Pisa/TBPS/root.html?file=https://cmstkita.web.cern.ch/Pisa/TBPS/navigator_eos.php/%s/%s/Results.root"%(testId,zipFile)
     directLinkToMonitorDQMFile = "https://cmstkita.web.cern.ch/Pisa/TBPS/root.html?file=https://cmstkita.web.cern.ch/Pisa/TBPS/navigator_eos.php/%s/%s/MonitorDQM.root"%(testId,zipFile)
-    directLinkToXmlFile = "https://cmstkita.web.cern.ch/Pisa/TBPS/navigator_eos.php/%s/%s/ModuleTest_settings.xml"%(testId,zipFile)
+    directLinkToXmlFile = "https://cmstkita.web.cern.ch/Pisa/TBPS/navigator_eos.php/%s/%s/Configuration.xml"%(testId,zipFile)
     directLinkToLogFile = "https://cmstkita.web.cern.ch/Pisa/TBPS/log.html?logfile=https://cmstkita.web.cern.ch/Pisa/TBPS/navigator_eos.php/%s/%s/%s.log"%(testId,zipFile,testId)
     directLinkToConnectionMapFile = "https://cmstkita.web.cern.ch/Pisa/TBPS/navigator_eos.php/%s/%s/connectionMap_%s.json"%(testId,zipFile,moduleName)
     folderLink =  '/'.join(run['runFile'].split("/")[:-1])
@@ -1127,7 +1138,7 @@ def makeWebpage(rootFile, testID, moduleName, runName, module, run, test, noiseP
     utc, myTime_grafana = getTimeFromRomeToUTC(run["runDate"], timeFormat = "%Y-%m-%dT%H:%M:%S")
     start_time_grafana = (myTime_grafana - timedelta(hours=2))
     stop_time_grafana = (myTime_grafana + timedelta(hours=2))
-    GrafanaLink = "http://pccmslab1.pi.infn.it:3000/d/ff666241-736f-4d30-b490-dc8655d469a9/burn-in?orgId=1&%%20from={__from}\&to=%d&from=%d"%((int(stop_time_grafana.timestamp())*1000), (int(start_time_grafana.timestamp())*1000))
+    GrafanaLink = "http://pccmslab1.pi.infn.it:3000/d/ff666241-736f-4d30-b490-dc86555d469a9/burn-in?orgId=1&%%20from={__from}\&to=%d&from=%d"%((int(stop_time_grafana.timestamp())*1000), (int(start_time_grafana.timestamp())*1000))
     start_time_grafana_d, start_time_grafana_t = str(start_time_grafana).split(" ")
     stop_time_grafana_d, stop_time_grafana_t = str(stop_time_grafana).split(" ")
     if start_time_grafana_d == stop_time_grafana_d:
@@ -1465,7 +1476,7 @@ def getConnectionMap(run, xmlConfig, folder):
     testId,zipFile  = run['runFile'].split("/")[-2:]
     print(run)
     moduleName = run['moduleTestName'][0].split("__")[0]
-    directLinkToConnectionMapFile = "https://cmstkita.web.cern.ch/Pisa/TBPS/navigator_eos.php/%s/%s/connectionMap_%s.json"%(testId,zipFile,moduleName)
+    directLinkToConnectionMapFile = "https://cmstkita.web.cern.ch/Pisa/TBPS/navigator_eos.php/Run_206/output_dggbl.zip/connectionMap_PS_26_IBA-10006.json"
     ## download the file
     import requests
     response = requests.get(directLinkToConnectionMapFile)

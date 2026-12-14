@@ -39,6 +39,7 @@ class Config:
     THERMAL_HOME = os.environ['HOME']
     PODMAN_COMMAND = (
         'podman run --rm -ti '
+        '-v /scratch/Results/:/scratch/Results/:z '
         '-v $PWD/Results:/home/cmsTkUser/Ph2_ACF/Results/:z '
         '-v $PWD/logs:/home/cmsTkUser/Ph2_ACF/logs/:z '
         f'-v {THERMAL_HOME}/RunNumbers.dat:{THERMAL_HOME}/RunNumbers.dat:z '
@@ -66,6 +67,9 @@ class Config:
     # WebDAV configuration
     HASH_VALUE_LOCATION = "~/private/webdav.sct"
     WEBDAV_URL = "https://cernbox.cern.ch/remote.php/dav/public-files"
+
+    # Runtime safety
+    GIT_TAG_TIMEOUT = 10  # seconds; only for the Ph2ACF tag lookup
 
 
 def set_verbose_level(verbose: int) -> None:
