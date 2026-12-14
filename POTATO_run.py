@@ -285,13 +285,11 @@ if __name__ == "__main__":
 
 
         runNumber = run['test_runName']
-    #    runNumber = test['test_runName']
-        moduleBurninName = "Module4L"
+        moduleBurninName = "Module4L" ##FIXME: does it make sense? to be removed ?
         date = run['runDate']
         from updateTestResult import getTemperatureAt, getTimeFromRomeToUTC
         dateTime_rome, dateTime_utc = getTimeFromRomeToUTC(date)
         temp = getTemperatureAt(dateTime_utc.isoformat("T").split("+")[0] , sensorName="/fnalbox/full:Temp0") ##FIXME: select the proper sensor!
-        #formatted_temp = format(temp, "+.1f")
         formatted_temp = format(int(temp), "+d")
         formatted_date = dateTime_rome.strftime("%Y-%m-%d_%Hh%Mm%Ss")
         runType = run['runType']

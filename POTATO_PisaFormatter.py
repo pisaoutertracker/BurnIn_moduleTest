@@ -25,26 +25,18 @@ extraTime = 0 # minutes (time)
 #iv_csv_path = "IVdata/IV_curve_HV0.1_TEST_after_encapsulation_20250522_211105.csv"
 
 sensorTempPlotName = "LpGBT_DQM_SensorTemp"
-#temperatureSensor = "Temp0" ###FIXME/CHECK: non lo uso piu', lo prendo da MonitorDQM (vedi sensorTempPlotName) 
 ambientTemperatureSensor = "/fnalbox/full/AirTemp"
 moduleCarrierTemperatureSensor = "/fnalbox/full/OW%s"
 dewPointSensor = "/fnalbox/full/DewPoint" 
 chillerSetPointName = "/julabo/full/Temp_SP1" ##can we please get rid of the 3 setpoint stuff in the BurnIN GUI ? we do not need it
-#ambientHumiditySensor = "/fnalbox/full/Humidity"
-#
 
 # The maximum number of hours since the start of the run to query InfluxDB.
 maxNumHoursSinceStartRun_influxQuery = 24*4 # hours (time) ## 4 days for the full burn-in
-#from moduleTest import verbose ## to be updated
 
+#from moduleTest import verbose ## to be updated
 verbose = 10
-# Define the path to the main directory
-#main_directory = "./data"
-#output_directory = "./potato"
-# output_directory = "../potato/POTATO_data/LocalFiles/TestOutput"
 
 import pandas as pd
-
 def spikeRemoval(graph, threshold=0.1):
     '''        Remove spikes from a TGraph by checking if the difference between consecutive points exceeds a threshold.
     '''
@@ -721,7 +713,7 @@ class POTATOPisaFormatter():
         TObjString("Unknown").Write("Operator")
         TObjString("Unknown").Write("Result_Folder")
         
-        # Set Run_Type based on carrier temperature at test start
+        # Set Run_Type based on carrier temperature at the test start (timestamp taken from ROOT file)
         # Note: "inc_*" is for incomplete (https://cern.sharepoint.com/sites/Tracker-Upgrade/DataBase/SitePages/DB-Data-Upload.aspx)
         if(moduleCarrierTemperatureGraph.Eval(testTimeStart) > -15):
             ROOT.TObjString("mod_burnin_warm").Write("Run_Type")
@@ -846,8 +838,8 @@ if "__main__" == __name__:
     print(f"Calling POTATO Pisa Formatter version with files {rootTrackerFileName}, {iv_csv_path}")
     runNumber = "26"
     opticalGroup = "0"
-    moduleBurninName = "PSquickTest_v6-19"
-    moduleCarrierName = "IPG-10014"
+    moduleBurninName = "Module4L" ##FIXME: to be removed?
+    moduleCarrierName = "01" ##FIXME: here we need a map between the OpticalGroup and the SLOT (slot number)
     connectionMapFilePath = "connectionMaps/connection_map_PS_26_IPG-10014.csv"
     session_timestamp = "2025-10-19T11:14:43"
     next_session_timestamp = "2025-10-19T15:14:43"
